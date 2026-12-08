@@ -7,14 +7,12 @@
 // the current const.py / number.py / sensor.py / switch.py mappings) and the
 // Tuya category documentation (developer.tuya.com/en/docs/iot/categorycwwsq).
 //
-// Scope — cloud only (see LOCAL_MAPPINGS below): the local DPS indexes of a
-// feeder vary from one model to another (community reports place `slow_feed` on
-// DPS 6 on some models and DPS 23 on others), and no real DPS dump of a
-// supported feeder is available yet. Declaring wrong indexes would write to the
-// wrong DP, so the LAN mapping is intentionally left empty: every feature falls
-// back to the cloud through the existing `partial_local_mapping` path, even
-// when the local mode is enabled. LAN support can land once a diagnostic dump
-// is available (issue #37).
+// Scope — cloud and local: the local DPS indexes of a feeder vary from one
+// model to another (community reports place `slow_feed` on DPS 6 on some models
+// and DPS 23 on others), so each LAN mapping comes from a real device of one
+// product id (the F14-W below, the WIFI Pet Feeder as a VARIANT). Any code a
+// LAN mapping does not declare falls back to the cloud through the
+// `partial_local_mapping` path.
 // -----------------------------------------------------------------------------
 
 import {
@@ -71,7 +69,8 @@ const cloudMapping = {
     type: DEVICE_FEATURE_TYPES.SENSOR.INTEGER,
     min: 0,
     max: 1,
-    tuyaEnum: { standby: 0, feeding: 1 },
+    // `done` (standard cwwsq range) also reads 0, so Feeding never sticks at 1.
+    tuyaEnum: { standby: 0, feeding: 1, done: 0 },
     changesOnly: true,
   },
   slow_feed: {
@@ -151,9 +150,8 @@ const cloudMapping = {
 // `meal_plan2` is declared even though the code is currently ignored: it
 // documents the layout of this model for the day it gets a feature.
 //
-// These indexes come from one product id (the only pet feeder known to this
-// integration). A second model with a different layout gets its own VARIANT
-// rather than a change here.
+// These indexes are those of the F14-W (cyip5aunfcx3ftws); other models get
+// their own VARIANT (see wifi-pet-feeder below).
 const localMapping = {
   strict: true,
   ignoredDps: [],

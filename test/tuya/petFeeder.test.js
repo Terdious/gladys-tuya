@@ -8,6 +8,7 @@ import { convertDevice } from '../../src/tuya/device/tuya.convertDevice.js';
 import { getLocalDpsFromCode } from '../../src/tuya/device/tuya.localMapping.js';
 import { readValues } from '../../src/tuya/device/tuya.deviceMapping.js';
 import { getDeviceType, DEVICE_TYPES } from '../../src/tuya/mappings/index.js';
+import { petFeeder } from '../../src/devices/petFeeder.js';
 import { DEVICE_PARAM_NAME } from '../../src/tuya/constants.js';
 import { createFakeGladys } from '../helpers/fakeGladys.js';
 
@@ -309,10 +310,15 @@ test('feed_state is published as 1 while feeding and 0 on standby, so a scene ca
   const feature = device.features.find((f) => f.external_id.endsWith(':feed_state'));
   assert.equal(feature.category, DEVICE_FEATURE_CATEGORIES.COUNTER_SENSOR);
   assert.equal(feature.type, DEVICE_FEATURE_TYPES.SENSOR.INTEGER);
+  // Mapping-only metadata never leaks onto the persisted feature.
+  assert.equal(feature.changesOnly, undefined);
+  assert.equal(feature.tuyaEnum, undefined);
   const read = readValues[feature.category][feature.type];
-  const entry = { tuyaEnum: { standby: 0, feeding: 1 } };
+  const entry = petFeeder.CLOUD_MAPPINGS.feed_state;
   assert.equal(read('feeding', feature, entry), 1);
   assert.equal(read('standby', feature, entry), 0);
+  // Standard cwwsq `done` state: back to 0, so Feeding never sticks at 1.
+  assert.equal(read('done', feature, entry), 0);
   // Outside the vocabulary: nothing rather than a wrong state.
   assert.equal(read('jammed', feature, entry), null);
 });
