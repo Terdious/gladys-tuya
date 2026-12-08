@@ -7,14 +7,12 @@
 // the current const.py / number.py / sensor.py / switch.py mappings) and the
 // Tuya category documentation (developer.tuya.com/en/docs/iot/categorycwwsq).
 //
-// Scope — cloud only (see LOCAL_MAPPINGS below): the local DPS indexes of a
-// feeder vary from one model to another (community reports place `slow_feed` on
-// DPS 6 on some models and DPS 23 on others), and no real DPS dump of a
-// supported feeder is available yet. Declaring wrong indexes would write to the
-// wrong DP, so the LAN mapping is intentionally left empty: every feature falls
-// back to the cloud through the existing `partial_local_mapping` path, even
-// when the local mode is enabled. LAN support can land once a diagnostic dump
-// is available (issue #37).
+// Scope — cloud and local: the local DPS indexes of a feeder vary from one
+// model to another (community reports place `slow_feed` on DPS 6 on some models
+// and DPS 23 on others), so each LAN mapping comes from a real device of one
+// product id (the F14-W below, the WIFI Pet Feeder as a VARIANT). Any code a
+// LAN mapping does not declare falls back to the cloud through the
+// `partial_local_mapping` path.
 // -----------------------------------------------------------------------------
 
 import {
@@ -30,9 +28,6 @@ const cloudMapping = {
   ignoredCodes: [
     // Feeding schedule: a raw (base64) payload, no Gladys feature type fits.
     'meal_plan',
-    // Enum status (standby/feeding): needs a dedicated enum transform, and the
-    // feed report already tells when a meal was served.
-    'feed_state',
     // Voice recording settings, one-shot commands and charge state: no clean
     // feature type, or no value for the user.
     'voice_times',
@@ -62,6 +57,21 @@ const cloudMapping = {
     name: 'Last amount fed',
     category: DEVICE_FEATURE_CATEGORIES.COUNTER_SENSOR,
     type: DEVICE_FEATURE_TYPES.SENSOR.INTEGER,
+  },
+  // 1 while a meal is being served, 0 otherwise. Unlike the feed report (the
+  // same value for two identical meals in a row, and re-published unchanged
+  // every few minutes), it changes at every meal: what a scene checking that
+  // a scheduled meal really happened can trigger on. Published on change only:
+  // its last change date in Gladys is then the end of the last meal.
+  feed_state: {
+    name: 'Feeding',
+    category: DEVICE_FEATURE_CATEGORIES.COUNTER_SENSOR,
+    type: DEVICE_FEATURE_TYPES.SENSOR.INTEGER,
+    min: 0,
+    max: 1,
+    // `done` (standard cwwsq range) also reads 0, so Feeding never sticks at 1.
+    tuyaEnum: { standby: 0, feeding: 1, done: 0 },
+    changesOnly: true,
   },
   slow_feed: {
     name: 'Slow feed',
@@ -137,13 +147,11 @@ const cloudMapping = {
 // is a command DP that never appears in a read: it keeps going through the
 // cloud. Any code absent here simply falls back to the cloud.
 //
-// `feed_state` and `meal_plan2` are declared even though both codes are
-// currently ignored: they document the layout of this model for the day one of
-// them gets a feature.
+// `meal_plan2` is declared even though the code is currently ignored: it
+// documents the layout of this model for the day it gets a feature.
 //
-// These indexes come from one product id (the only pet feeder known to this
-// integration). A second model with a different layout gets its own VARIANT
-// rather than a change here.
+// These indexes are those of the F14-W (cyip5aunfcx3ftws); other models get
+// their own VARIANT (see wifi-pet-feeder below).
 const localMapping = {
   strict: true,
   ignoredDps: [],
@@ -156,6 +164,24 @@ const localMapping = {
   },
 };
 
+// LAN mapping of the "WIFI Pet Feeder" (product id
+// ydh1rntzefr5jath, protocol 3.3). DP ids from the cloud model of a real
+// device (functions/status `dp_id`), cross-checked with a local status read:
+// {"3":2,"4":"standby","9":false,"14":0,"15":2}. `manual_feed` (DP 3) is
+// writable locally, so the Feed button no longer needs the cloud. DP 9 is
+// `factory_reset` and DP 14 is undeclared: neither is mapped. `meal_plan`
+// (DP 1, raw) stays out, as on the family mapping.
+const wifiPetFeederLocalMapping = {
+  strict: true,
+  ignoredDps: [],
+  codeAliases: {},
+  dps: {
+    manual_feed: 3,
+    feed_state: 4,
+    feed_report: 15,
+  },
+};
+
 export const petFeeder = {
   DEVICE_TYPE_NAME: 'pet-feeder',
   CATEGORIES: new Set(['cwwsq']),
@@ -164,4 +190,12 @@ export const petFeeder = {
   REQUIRED_CODES: PET_FEEDER_CODES,
   CLOUD_MAPPINGS: cloudMapping,
   LOCAL_MAPPINGS: localMapping,
+  // Same cloud codes as the family; only the LAN layout differs.
+  VARIANTS: [
+    {
+      VARIANT_NAME: 'wifi-pet-feeder',
+      PRODUCT_IDS: new Set(['ydh1rntzefr5jath']),
+      LOCAL_MAPPINGS: wifiPetFeederLocalMapping,
+    },
+  ],
 };

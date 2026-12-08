@@ -155,11 +155,12 @@ export function convertFeature(tuyaFunctions, ids, options = {}) {
   }
   // tuyaEnum/selectOptions/selectOptionsFromRange/selectLabels/
   // fullLifeSeconds/percentRemaining/jsonValueKey/duplicateOf/litersPerMinute/
-  // coverCommands/booleanState are mapping-only metadata
+  // coverCommands/booleanState/changesOnly are mapping-only metadata
   // (per-variant mode vocabulary, TEXT/SELECT option list or how to build it,
   // the MAINTENANCE.LIFE_REMAINING full-life reference, the primary code of a
-  // duplicate DP — all consumed by the conversion or the read/write pipeline,
-  // not the feature itself); they must not leak onto the persisted feature.
+  // duplicate DP, the publish-on-change flag — all consumed by the conversion
+  // or the read/write pipeline, not the feature itself); they must not leak
+  // onto the persisted feature.
   const {
     tuyaEnum: _tuyaEnum,
     selectOptions: _selectOptions,
@@ -172,6 +173,7 @@ export function convertFeature(tuyaFunctions, ids, options = {}) {
     litersPerMinute: _litersPerMinute,
     coverCommands: _coverCommands,
     booleanState: _booleanState,
+    changesOnly: _changesOnly,
     ...featuresCategoryAndType
   } = mappingEntry;
 
