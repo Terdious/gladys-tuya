@@ -163,6 +163,70 @@ const localMapping = {
   },
 };
 
+// "WiFi Digital Meter" (product djfep9s6s3b2qk89, category `aqcz`, issue #84):
+// a single-phase meter without a relay, speaking the smart-socket telemetry
+// codes. The categories stay the ones of the global mapping it was discovered
+// with (`unknown` type), so the features already created are left untouched.
+//
+// The mapping declares each scale: the Gladys persistence drops the one read
+// at discovery, and the SWITCH/ENERGY default (2) would publish 587 as
+// 5.87 kWh instead of 0.587.
+const digitalMeterCloudMapping = {
+  ignoredCodes: [
+    'voltage_coe',
+    'electric_coe',
+    'power_coe',
+    'electricity_coe',
+    'test_bit',
+    'fault',
+    // Not live measures: 6000 W and 1 W reported while the load was 269.1 W.
+    'power_effective',
+    'power_reactive',
+  ],
+  add_ele: {
+    name: 'Total energy',
+    category: DEVICE_FEATURE_CATEGORIES.SWITCH,
+    type: DEVICE_FEATURE_TYPES.SWITCH.ENERGY,
+    unit: DEVICE_FEATURE_UNITS.KILOWATT_HOUR,
+    scale: 3,
+  },
+  cur_current: {
+    name: 'Current',
+    category: DEVICE_FEATURE_CATEGORIES.SWITCH,
+    type: DEVICE_FEATURE_TYPES.SWITCH.CURRENT,
+    unit: DEVICE_FEATURE_UNITS.MILLI_AMPERE,
+    scale: 0,
+  },
+  cur_power: {
+    name: 'Active power',
+    category: DEVICE_FEATURE_CATEGORIES.SWITCH,
+    type: DEVICE_FEATURE_TYPES.SWITCH.POWER,
+    unit: DEVICE_FEATURE_UNITS.WATT,
+    scale: 1,
+  },
+  cur_voltage: {
+    name: 'Voltage',
+    category: DEVICE_FEATURE_CATEGORIES.SWITCH,
+    type: DEVICE_FEATURE_TYPES.SWITCH.VOLTAGE,
+    unit: DEVICE_FEATURE_UNITS.VOLT,
+    scale: 1,
+  },
+};
+
+// LAN mapping, matched value by value against the cloud reading of the same
+// report (52 = power_effective).
+const digitalMeterLocalMapping = {
+  strict: true,
+  ignoredDps: ['52'],
+  codeAliases: {},
+  dps: {
+    add_ele: 17,
+    cur_current: 18,
+    cur_power: 19,
+    cur_voltage: 20,
+  },
+};
+
 export const smartMeter = {
   DEVICE_TYPE_NAME: 'smart-meter',
   CATEGORIES: new Set(),
@@ -171,4 +235,13 @@ export const smartMeter = {
   REQUIRED_CODES: SMART_METER_CODES,
   CLOUD_MAPPINGS: cloudMapping,
   LOCAL_MAPPINGS: localMapping,
+  // Per-product variants: a variant mapping fully REPLACES the default one.
+  VARIANTS: [
+    {
+      VARIANT_NAME: 'wifi-digital-meter',
+      PRODUCT_IDS: new Set(['djfep9s6s3b2qk89']),
+      CLOUD_MAPPINGS: digitalMeterCloudMapping,
+      LOCAL_MAPPINGS: digitalMeterLocalMapping,
+    },
+  ],
 };

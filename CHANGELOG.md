@@ -10,6 +10,10 @@ it as the GitHub Release notes — it refuses to release when Unreleased is empt
 
 ## [Unreleased]
 
+### Fixed
+
+- Single-phase "WiFi Digital Meter" (#84): power, current, voltage and total energy are now read in local mode; they were only available over the cloud. The total energy also gets its real scale (0.587 kWh was published as 5.87 kWh). A meter already created is recognised from its product id: nothing to re-create.
+
 ## [1.32.0] - 2026-11-03
 
 ### Added
